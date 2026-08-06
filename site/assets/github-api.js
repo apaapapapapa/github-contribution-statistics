@@ -1,5 +1,4 @@
 const API_ROOT = 'https://api.github.com';
-const API_VERSION = '2026-03-10';
 const DEFAULT_RETRY_DELAYS = [1_000, 2_000, 4_000, 8_000];
 
 export class GitHubApiError extends Error {
@@ -109,7 +108,6 @@ export class GitHubApiClient {
   headers() {
     const headers = {
       Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': API_VERSION,
     };
     if (this.token) headers.Authorization = `Bearer ${this.token}`;
     return headers;

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="GitHubの公開リポジトリURLから、PR・コメント・コミット・変更行数を投稿者別に集計します。"
+    />
+    <title>GitHub Repository Stats</title>
+    <link rel="stylesheet" href="./assets/styles.css" />
+    <script type="module" src="./assets/app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="./" aria-label="GitHub Repository Stats ホーム">
+          <span class="brand-mark" aria-hidden="true">GH</span>
+          <span>Repository Stats</span>
+        </a>
+        <a
+          class="header-link"
+          href="https://github.com"
+          target="_blank"
+          rel="noreferrer"
+        >GitHub</a>
+      </div>
+    </header>
+
+    <main class="page-shell">
+      <section class="hero" aria-labelledby="page-title">
+        <p class="eyebrow">PUBLIC REPOSITORY ANALYZER</p>
+        <h1 id="page-title">GitHubリポジトリの活動を、ひとつの表に。</h1>
+        <p class="lead">
+          公開リポジトリのURLを貼り付けると、PR提出数、コメント数、コミット数、追加・削除行数をユーザー別に集計します。
+        </p>
+      </section>
+
+      <section class="analyzer-card" aria-labelledby="analyzer-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">ANALYZE</p>
+            <h2 id="analyzer-title">解析対象を入力</h2>
+          </div>
+          <span class="privacy-badge">公開データのみ</span>
+        </div>
+
+        <form id="analyze-form" novalidate>
+          <label class="field-label" for="repository-url">GitHubリポジトリURL</label>
+          <div class="input-row">
+            <input
+              id="repository-url"
+              name="repositoryUrl"
+              type="url"
+              inputmode="url"
+              autocomplete="url"
+              spellcheck="false"
+              placeholder="https://github.com/owner/repository"
+              required
+            />
+            <button id="analyze-button" class="primary-button" type="submit">解析する</button>
+          </div>
+          <p class="field-help">
+            リポジトリ直下のURLに加え、Issues・Pull requests・ファイル画面など、そのリポジトリ内のURLも解析できます。
+          </p>
+
+          <details class="token-details">
+            <summary>API制限を緩和するためのトークン（任意）</summary>
+            <div class="token-content">
+              <label class="field-label" for="github-token">Personal access token</label>
+              <input
+                id="github-token"
+                name="githubToken"
+                type="password"
+                autocomplete="off"
+                placeholder="github_pat_..."
+              />
+              <p class="field-help warning-copy">
+                トークンはブラウザのメモリ内だけで使用し、保存しません。GitHub以外には送信されません。共有端末では入力しないでください。
+              </p>
+            </div>
+          </details>
+        </form>
+
+        <div id="status" class="status-panel" hidden aria-live="polite">
+          <div class="status-line">
+            <span id="status-spinner" class="spinner" aria-hidden="true"></span>
+            <strong id="status-title">解析しています</strong>
+          </div>
+          <p id="status-detail"></p>
+          <div class="progress-track" aria-hidden="true">
+            <div id="progress-bar" class="progress-bar"></div>
+          </div>
+        </div>
+
+        <div id="error-panel" class="error-panel" hidden role="alert">
+          <strong id="error-title">解析できませんでした</strong>
+          <p id="error-message"></p>
+        </div>
+      </section>
+
+      <section id="results" class="results" hidden aria-labelledby="results-title">
+        <div class="results-heading">
+          <div>
+            <p class="section-kicker">RESULT</p>
+            <h2 id="results-title">集計結果</h2>
+            <p id="repository-caption" class="repository-caption"></p>
+          </div>
+          <div class="result-actions">
+            <span id="rate-limit" class="rate-limit"></span>
+            <button id="download-csv" class="secondary-button" type="button">CSVを保存</button>
+          </div>
+        </div>
+
+        <div id="summary-grid" class="summary-grid"></div>
+
+        <div id="warnings" class="warning-panel" hidden></div>
+
+        <div class="table-card">
+          <div class="table-toolbar">
+            <div>
+              <h3>ユーザー別統計</h3>
+              <p>列名を押すと並び替えできます。</p>
+            </div>
+            <label class="search-field">
+              <span>ユーザーを絞り込む</span>
+              <input id="user-filter" type="search" placeholder="GitHubユーザー名" />
+            </label>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr id="table-header"></tr>
+              </thead>
+              <tbody id="contributor-body"></tbody>
+            </table>
+          </div>
+          <p id="empty-filter" class="empty-state" hidden>該当するユーザーがいません。</p>
+        </div>
+
+        <details class="definition-card">
+          <summary>集計対象と定義</summary>
+          <div class="definition-content">
+            <dl>
+              <div><dt>PR提出数</dt><dd>対象リポジトリへ作成されたPull Requestの数。</dd></div>
+              <div><dt>コメント</dt><dd>PRのConversationコメントと差分上のレビューコメントの合計。</dd></div>
+              <div><dt>コミット</dt><dd>GitHub Contributor statisticsが返す既定ブランチ上のコミット数。マージコミットと空コミットは除外。</dd></div>
+              <div><dt>変更ステップ</dt><dd>追加行数と削除行数の合計。コード品質や貢献価値を直接表す指標ではありません。</dd></div>
+            </dl>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <footer>
+      <p>GitHub APIから公開情報を取得します。このサイトはGitHub, Inc.とは提携していません。</p>
+    </footer>
+  </body>
+</html>
